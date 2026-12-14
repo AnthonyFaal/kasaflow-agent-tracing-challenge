@@ -29,7 +29,8 @@ def test_health_route_reports_configuration_without_exposing_secrets():
     assert "GROQ_API_KEY" not in str(body)
 
 
-def test_chat_route_returns_actionable_error_when_api_key_is_missing():
+def test_chat_route_returns_actionable_error_when_api_key_is_missing(settings_factory):
+    settings_factory(GROQ_API_KEY="")
     response = client.post("/api/chat", json={"message": "How much to Madina?"})
     assert response.status_code == 503
     assert "GROQ_API_KEY is missing" in response.json()["detail"]

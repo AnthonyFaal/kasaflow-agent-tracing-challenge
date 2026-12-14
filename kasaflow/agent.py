@@ -113,6 +113,12 @@ class RunState:
     tool_events: list[dict[str, Any]] = field(default_factory=list)
     seen_calls: set[str] = field(default_factory=set)
     warnings: list[str] = field(default_factory=list)
+    span_start_cursor: float = field(default_factory=time.time)
+
+    def next_span_start(self) -> float:
+        now = time.time()
+        self.span_start_cursor = max(now, self.span_start_cursor + 0.001)
+        return self.span_start_cursor
 
 
 # ------------------------------------------------------------------ helpers
@@ -218,7 +224,13 @@ def _assistant_message(result: ModelResult) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ model span
-def call_model(client: Any, messages: list[dict[str, Any]], settings: Settings) -> ModelResult:
+def call_model(
+    client: Any,
+    messages: list[dict[str, Any]],
+    settings: Settings,
+    state: RunState | None = None,
+) -> ModelResult:
+    state = state or RunState()
     attributes: dict[str, Any] = {
         "sentry.op": "gen_ai.chat",
         "gen_ai.operation.name": "chat",
@@ -233,7 +245,11 @@ def call_model(client: Any, messages: list[dict[str, Any]], settings: Settings) 
     if settings.groq_reasoning_effort:
         attributes["gen_ai.request.reasoning.level"] = settings.groq_reasoning_effort
 
-    with sentry_sdk.start_span(name=f"chat {settings.groq_model}", attributes=attributes) as span:
+    with sentry_sdk.start_span(
+        name=f"chat {settings.groq_model}",
+        attributes=attributes,
+        start_timestamp=state.next_span_start(),
+    ) as span:
         set_content(span, settings, "gen_ai.input.messages", to_sentry_messages(messages))
         started = time.perf_counter()
         try:
@@ -325,7 +341,11 @@ def execute_tool_call(call: ToolCallRequest, settings: Settings, state: RunState
     if fault_injection and call.name == tools.QUOTE:
         attributes["kasaflow.fault_injection_enabled"] = True
 
-    with sentry_sdk.start_span(name=f"execute_tool {call.name or 'unknown_tool'}", attributes=attributes) as span:
+    with sentry_sdk.start_span(
+        name=f"execute_tool {call.name or 'unknown_tool'}",
+        attributes=attributes,
+        start_timestamp=state.next_span_start(),
+    ) as span:
         set_content(span, settings, "gen_ai.tool.call.arguments", safe_json(_safe_args(call.arguments)))
         if call.generated_id:
             span.set_attribute("kasaflow.generated_call_id", True)
@@ -435,7 +455,7 @@ def run_agent(
             set_content(agent_span, settings, "gen_ai.input.messages", to_sentry_messages(messages[1:]))
             try:
                 for _ in range(settings.max_agent_iterations):
-                    result = call_model(client, messages, settings)  # model span is closed here
+                    result = call_model(client, messages, settings, state)  # model span is closed here
                     state.model_results.append(result)
 
                     if not result.tool_calls:
