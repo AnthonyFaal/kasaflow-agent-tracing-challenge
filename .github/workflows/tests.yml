@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip check
+      - name: Compile project
+        run: python -m compileall -q kasaflow tests scripts
+      - name: Unit tests (no Groq key or Sentry DSN required)
+        env:
+          GROQ_API_KEY: ""
+          SENTRY_DSN: ""
+        run: python -m pytest
+      - name: Validate the evaluation prompt set (no network)
+        run: python -m scripts.evaluate --dry-run
+      - name: Check that no credentials are committed
+        run: |
+          if git grep -nE "gsk_[A-Za-z0-9]{20,}|https://[0-9a-f]{32}@o[0-9]+\.ingest" -- . ':!tests'; then
+            echo "Possible credential committed"; exit 1; fi
+          if git ls-files | grep -E '(^|/)\.env$'; then echo ".env is tracked"; exit 1; fi
