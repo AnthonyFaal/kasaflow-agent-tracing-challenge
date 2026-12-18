@@ -6,8 +6,6 @@ tags: devchallenge, sentrychallenge, ai, python
 
 *This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)*
 
-> **Before you publish:** the post-fix 2026-12-18 evaluation completed 14 of 24 prompts; all 14 completed prompts passed and 10 were blocked by provider-busy errors. A later slower retry was provider-busy on all 24 prompts. There is no clean all-24 result. The demo video and authentic screenshots are hosted in the public repository. This draft remains unpublished until it is previewed and publication is explicitly authorized.
-
 ## What I Built
 
 KasaFlow is a dispatch-support agent for a **fictional** delivery service in Ghana. A customer can ask, in English or Twi, what delivery to Madina costs, whether dispatch is open on Sunday, or how a multi-leg errand would work, and can have a sample delivery request drafted.
@@ -70,17 +68,17 @@ The trace waterfall shows the HTTP request, agent, model and tool spans:
 
 ### 1. How the agent performs
 
-By design, a fee question is two model requests with one tool call between them: the first request asks for `quote_delivery_fee`, the second turns the tool's result into a sentence. I wrote a 24-prompt synthetic evaluation (fees, unknown and ambiguous areas, hours, English and Twi, multi-turn follow-ups, multi-leg routes, prompt-injection attempts) and ran it against the live model. The post-fix partial run is [saved in the repository](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md): 14 prompts completed and passed, while 10 were blocked by provider-busy errors. The fee category passed 5/5 and the multi-route category passed 3/3. A slower retry was [blocked on all 24 prompts](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T174231Z-openai-gpt-oss-20b.md), so there is no clean result for all 24.
+By design, a fee question is two model requests with one tool call between them: the first request asks for `quote_delivery_fee`, the second turns the tool's result into a sentence. I wrote a 24-prompt synthetic evaluation (fees, unknown and ambiguous areas, hours, English and Twi, multi-turn follow-ups, multi-leg routes, prompt-injection attempts) and ran it against the live model. The best post-fix run is [saved in the repository](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md): 14 prompts completed and passed, while 10 were blocked by provider-busy errors. The fee category passed 5/5 and the multi-route category passed 3/3. Two later full retries, at 17:42 and 18:00 UTC, were [blocked on all 24 prompts](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md). There is no clean result for all 24.
 
 | Measure | Result |
 |---|---|
-| Prompts passed | 14 / 24 in the 17:38 run (14 completed and passed; 10 provider-busy errors); the 17:42 retry completed 0 / 24 |
+| Prompts passed | 14 / 24 in the 17:38 run (14 completed and passed; 10 provider-busy errors); the 17:42 and 18:00 retries each completed 0 / 24 |
 | End-to-end latency p50 / p95 | 4,617.6 ms / 19,857.8 ms |
 | Model-call latency p50 / p95 | 4,613.4 ms / 19,845.7 ms |
 | Input / output / total tokens | 52,260 / 1,577 / 53,837 |
 | Estimated cost (from configured $0.17 input / $0.36 output rates) | $0.007916 |
 
-The latency, token and cost totals cover only the 14 completed agent runs in the 17:38 report, not the 10 provider-busy failures or the all-busy 17:42 retry. Latency is measured, tokens are provider-reported, and cost is an estimate, not an invoice. In the captured Madina trace, the two model spans took about 1.14 seconds and 893 milliseconds while the fee tool took about 1 millisecond; model calls dominated that run's latency. The app reported 3,119 input and 97 output tokens for that same run.
+The latency, token and cost totals cover only the 14 completed agent runs in the 17:38 report, not the 10 provider-busy failures or the all-busy 17:42 and 18:00 retries. Latency is measured, tokens are provider-reported, and cost is an estimate, not an invoice. In the captured Madina trace, the two model spans took about 1.14 seconds and 893 milliseconds while the fee tool took about 1 millisecond; model calls dominated that run's latency. The app reported 3,119 input and 97 output tokens for that same run.
 
 ### 2. What went wrong
 
@@ -142,7 +140,7 @@ These genuine captures are embedded below from `submission/evidence/`:
 
 ![Sentry AI Agents dashboard](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/07-ai-agents-dashboard.png)
 
-The image below is the historical 2026-12-14 21/24 report; the latest post-fix evaluation is summarized above and [linked here](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md).
+The image below is the historical 2026-12-14 21/24 report; the best post-fix evaluation is summarized above and [linked here](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md). The [latest full attempt](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md) recorded provider-busy errors on all 24 prompts.
 
 ![Historical evaluation metrics (2026-12-14)](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/08-evaluation-metrics.png)
 

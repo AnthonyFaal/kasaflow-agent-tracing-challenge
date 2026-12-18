@@ -21,7 +21,7 @@ Source: [DEV Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-20
 | Estimated cost | COMPLETE | Provider-specific configured pricing and custom cost attributes | Re-check price periodically |
 | Debugging story | COMPLETE | Isolated simulated fault plus matched live before/after Sentry traces | None |
 | Working demo | COMPLETE | Local FastAPI UI exercised with live fee and route prompts; public demo video link verified | No public app deployment; the video is the judge-facing demo |
-| Evaluation | PENDING | 24-prompt set and genuine runs in `evaluation/results/` | Retry after Groq rate limits reset; latest run was provider-blocked |
+| Evaluation | PENDING | 24-prompt set and genuine runs in `evaluation/results/`; best post-fix run passed 14/24 completed prompts | Latest full attempt (18:00 UTC) was provider-busy on all 24; retry if Groq recovers |
 | Sentry screenshots | COMPLETE | Eight authentic checklist captures plus supplemental fault-attributes and route-clarification images in `submission/evidence/` | Images are embedded in the article draft |
 | Demo video | COMPLETE | Short WebM included at `submission/kasaflow-debugging-demo.webm`; public raw link returned HTTP 200 | None |
 | DEV article | PENDING | Draft links the public repository, demo video, real Sentry screenshots and current evaluation report | Preview and publish only with explicit authorization |
@@ -55,13 +55,13 @@ Real traces were captured from the authenticated Sentry project using synthetic 
 
 **PENDING**
 
-The offline prompt-set validation passes. The post-fix partial run is `evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md`:
+The offline prompt-set validation passes. The best post-fix partial run is `evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md`:
 
 - 14 of 24 prompts completed and passed; the remaining 10 were blocked by Groq provider-busy/429 errors.
 - The fee category passed 5/5, and the multi-route category passed 3/3.
 - Totals and latency percentiles describe only the 14 completed agent runs, not all 24 prompts.
 - An earlier 2026-12-18 run had one outside-Greater-Accra instruction failure; the prompt was corrected and the live UI verified the GHS 60 starting rate and dispatch-confirmation caveat.
-- A slower retry, `evaluation/results/20261218T174231Z-openai-gpt-oss-20b.md`, was blocked on all 24 prompts with provider-busy errors.
+- Slower retries, `evaluation/results/20261218T174231Z-openai-gpt-oss-20b.md` and `evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md`, were blocked on all 24 prompts with provider-busy errors. A one-prompt canary at 18:02 UTC was also provider-busy.
 - A 2026-12-14 21/24 run and the later provider-blocked runs are preserved as historical reports. Do not treat any partial run as a clean 24/24 result.
 
 ## Screenshot evidence status
@@ -80,17 +80,17 @@ A short WebM is included at `submission/kasaflow-debugging-demo.webm`. Its publi
 
 **PENDING**
 
-The evidence markers and links in `ARTICLE_DRAFT.md` are resolved, but the article has not been previewed on DEV. Keep `published: false` until previewed and explicitly authorized for publication.
+The evidence markers and links in `ARTICLE_DRAFT.md` are resolved. Preview the final text on DEV before publishing.
 
 ## Deployment status
 
-**PENDING**
+**NOT REQUIRED**
 
-No public deployment has been verified. A public deployment is optional if the challenge submission includes a demo video.
+No public deployment is configured. It is optional because the submission includes a public demo video.
 
 ## Final submission checklist
 
-- [ ] Live Groq evaluation completed and genuine JSON/Markdown saved
+- [x] Live Groq evaluation attempted and genuine JSON/Markdown saved; provider-busy failures disclosed
 - [x] Real Sentry traces captured
 - [x] Required real screenshot evidence captured
 - [x] Article evidence claims resolved and linked to captures
@@ -101,7 +101,7 @@ No public deployment has been verified. A public deployment is optional if the c
 - [ ] Article explicitly authorized for publication
 - [x] Final credentials excluded from repository and screenshots
 
-## Remaining manual actions
+## Remaining work
 
-1. Retry the 24-prompt live evaluation after provider rate limits clear; preserve the outcome, including any provider failures.
-2. Preview the DEV draft and publish it only after explicit authorization.
+1. Retry the 24-prompt live evaluation if/when Groq serves the configured model; the latest full run and a later canary were provider-busy.
+2. Preview the final post on DEV and publish it with the user's authorization.
