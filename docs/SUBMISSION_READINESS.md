@@ -20,10 +20,10 @@ Source: [DEV Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-20
 | Token usage | COMPLETE | Provider-reported usage in live model-span and app captures | None |
 | Estimated cost | COMPLETE | Provider-specific configured pricing and custom cost attributes | Re-check price periodically |
 | Debugging story | COMPLETE | Isolated simulated fault plus matched live before/after Sentry traces | None |
-| Working demo | PENDING | Local FastAPI UI exercised with live fee and route prompts; demo video is in `submission/` | Verify its public raw link after pushing |
+| Working demo | COMPLETE | Local FastAPI UI exercised with live fee and route prompts; public demo video link verified | No public app deployment; the video is the judge-facing demo |
 | Evaluation | PENDING | 24-prompt set and genuine runs in `evaluation/results/` | Retry after Groq rate limits reset; latest run was provider-blocked |
 | Sentry screenshots | COMPLETE | Eight authentic checklist captures plus supplemental fault-attributes and route-clarification images in `submission/evidence/` | Images are embedded in the article draft |
-| Demo video | PENDING | Short WebM included at `submission/kasaflow-debugging-demo.webm` | Verify its public raw link after pushing |
+| Demo video | COMPLETE | Short WebM included at `submission/kasaflow-debugging-demo.webm`; public raw link returned HTTP 200 | None |
 | DEV article | PENDING | Draft links the public repository, demo video, real Sentry screenshots and current evaluation report | Preview and publish only with explicit authorization |
 
 ## Implementation status
@@ -72,9 +72,9 @@ All eight checklist images in `submission/evidence/README.md` were captured from
 
 ## Video status
 
-**PENDING — public link verification required**
+**COMPLETE**
 
-A short WebM is included at `submission/kasaflow-debugging-demo.webm`. Its public raw GitHub link should be tested after the branch is pushed.
+A short WebM is included at `submission/kasaflow-debugging-demo.webm`. Its public raw GitHub link and the supplemental route screenshot both returned HTTP 200 after the push.
 
 ## DEV article status
 
@@ -94,7 +94,7 @@ No public deployment has been verified. A public deployment is optional if the c
 - [x] Real Sentry traces captured
 - [x] Required real screenshot evidence captured
 - [x] Article evidence claims resolved and linked to captures
-- [ ] Demo video's public link verified after push
+- [x] Demo video's public link verified after push
 - [ ] DEV article updated and previewed
 - [x] Repository link included
 - [x] `sentrychallenge` tag included in DEV front matter
@@ -104,5 +104,4 @@ No public deployment has been verified. A public deployment is optional if the c
 ## Remaining manual actions
 
 1. Retry the 24-prompt live evaluation after provider rate limits clear; preserve the outcome, including any provider failures.
-2. Verify the public demo video URL after pushing the repository.
-3. Preview the DEV draft and publish it only after explicit authorization.
+2. Preview the DEV draft and publish it only after explicit authorization.
