@@ -33,7 +33,7 @@ def test_route_clarification_is_preserved_in_the_final_answer(already_asked):
     route_text = "How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"
     route_call = (
         "route_1", "assess_delivery_route",
-        {"route_text": route_text, "eta_requested": True},
+        {"route_text": route_text, "interpretation": "multi_stop", "eta_requested": True},
     )
     question = "Do you want these as separate deliveries, or one multi-stop delivery (Oyarifa -> Madina -> Pokuase)?"
     answer = "I can't provide an ETA." + (f" {question}" if already_asked else "")

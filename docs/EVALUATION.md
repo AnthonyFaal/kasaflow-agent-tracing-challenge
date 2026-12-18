@@ -54,6 +54,10 @@ python -m scripts.evaluate --run --pause 8     # --pause helps on rate-limited t
 
 Groq's free tier has tight per-minute token limits for gpt-oss-20b (a single run re-sends the system prompt and tool definitions on every model request), so expect to need `--pause` there. Output: `evaluation/results/<UTC>-openai-gpt-oss-20b.json` and `.md`. The exit code is non-zero if any prompt fails.
 
+`--pause` waits after each successful agent turn and after a failed prompt before the next prompt, preventing a burst of immediate calls when the provider is busy.
+
+`GROQ_MODEL` can select another provider model for a supplemental run; the report records the exact model. Pricing defaults apply only to `openai/gpt-oss-20b`. Leave rates unset for another model unless its model-specific prices are verified; cost will then be reported as unavailable.
+
 ### Limitations
 
 - 24 prompts is a smoke-level suite, not a statistical benchmark; p95 over so few runs is a rough indicator.

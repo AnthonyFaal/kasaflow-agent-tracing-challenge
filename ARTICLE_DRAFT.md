@@ -1,6 +1,7 @@
 ---
 title: "I used Sentry traces to debug a Ghanaian dispatch agent"
-published: false
+published: true
+canonical_url: https://dev.to/faal/i-used-sentry-traces-to-debug-a-ghanaian-dispatch-agent-34om
 tags: devchallenge, sentrychallenge, ai, python
 ---
 
@@ -68,17 +69,20 @@ The trace waterfall shows the HTTP request, agent, model and tool spans:
 
 ### 1. How the agent performs
 
-By design, a fee question is two model requests with one tool call between them: the first request asks for `quote_delivery_fee`, the second turns the tool's result into a sentence. I wrote a 24-prompt synthetic evaluation (fees, unknown and ambiguous areas, hours, English and Twi, multi-turn follow-ups, multi-leg routes, prompt-injection attempts) and ran it against the live model. The best post-fix run is [saved in the repository](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md): 14 prompts completed and passed, while 10 were blocked by provider-busy errors. The fee category passed 5/5 and the multi-route category passed 3/3. Two later full retries, at 17:42 and 18:00 UTC, were [blocked on all 24 prompts](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md). There is no clean result for all 24.
+By design, a fee question is two model requests with one tool call between them: the first request asks for `quote_delivery_fee`, the second turns the tool's result into a sentence. I wrote a 24-prompt synthetic evaluation (fees, unknown and ambiguous areas, hours, English and Twi, multi-turn follow-ups, multi-leg routes, prompt-injection attempts) and ran it against the live model. With the configured `openai/gpt-oss-20b`, the best post-fix run is [saved in the repository](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md): 14 prompts completed and passed, while 10 were blocked by provider-busy errors. The fee category passed 5/5 and the multi-route category passed 3/3. Two later full retries, at 17:42 and 18:00 UTC, were [blocked on all 24 prompts](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md).
+
+I also tried the active `openai/gpt-oss-120b` model as a supplemental check, without changing the app's default. An [18:14 run](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T181421Z-openai-gpt-oss-120b.md) passed 22/24 but exposed that the model could choose a multi-stop interpretation without the customer saying so. I changed the tool boundary to derive that choice from the customer's wording; the [post-fix 18:29 run](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T182926Z-openai-gpt-oss-120b.md) passed 18/24, including all three multi-route prompts, while six calls were provider-busy. A slower 18:39 retry was [provider-busy on all 24 prompts](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T183937Z-openai-gpt-oss-120b.md). No model produced a clean all-24 run.
 
 | Measure | Result |
 |---|---|
 | Prompts passed | 14 / 24 in the 17:38 run (14 completed and passed; 10 provider-busy errors); the 17:42 and 18:00 retries each completed 0 / 24 |
+| Supplemental `openai/gpt-oss-120b` | 18 / 24 after the route fix (18:29 UTC; all three multi-route prompts passed, six provider-busy errors); the 18:39 retry completed 0 / 24 |
 | End-to-end latency p50 / p95 | 4,617.6 ms / 19,857.8 ms |
 | Model-call latency p50 / p95 | 4,613.4 ms / 19,845.7 ms |
 | Input / output / total tokens | 52,260 / 1,577 / 53,837 |
 | Estimated cost (from configured $0.17 input / $0.36 output rates) | $0.007916 |
 
-The latency, token and cost totals cover only the 14 completed agent runs in the 17:38 report, not the 10 provider-busy failures or the all-busy 17:42 and 18:00 retries. Latency is measured, tokens are provider-reported, and cost is an estimate, not an invoice. In the captured Madina trace, the two model spans took about 1.14 seconds and 893 milliseconds while the fee tool took about 1 millisecond; model calls dominated that run's latency. The app reported 3,119 input and 97 output tokens for that same run.
+The latency, token and cost totals cover only the 14 completed `gpt-oss-20b` agent runs in the 17:38 report, not the provider-busy failures or later retries. The `gpt-oss-120b` reports deliberately show no cost: I did not configure or verify that model's rates, so reusing the 20b rates would be misleading. Latency is measured, tokens are provider-reported, and cost is an estimate only when model-specific rates are available. In the captured Madina trace, the two model spans took about 1.14 seconds and 893 milliseconds while the fee tool took about 1 millisecond; model calls dominated that run's latency. The app reported 3,119 input and 97 output tokens for that same run.
 
 ### 2. What went wrong
 
@@ -119,7 +123,7 @@ The simulated defect is the old behaviour; the fix is the current production res
 
 ![Corrected tool span: unknown area requires dispatch confirmation](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/05-corrected-tool-span.png)
 
-The same thinking produced the route tool. On 2026-12-18 I tested *"How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"* in the live app. It listed both legs, flagged Pokuase as outside the rate card, stated that an ETA is unavailable, and asked whether the legs were separate deliveries or one multi-stop delivery.
+The same thinking produced the route tool. On 2026-12-18 I tested *"How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"* in the live app. It listed both legs, flagged Pokuase as outside the rate card, stated that an ETA is unavailable, and asked whether the legs were separate deliveries or one multi-stop delivery. A later 120b evaluation exposed that the model could select an interpretation without the customer's confirmation. The application now derives that value from explicit customer wording; the post-fix run passed all three multi-route prompts.
 
 ![Live multi-leg route response, clarification and unavailable ETA](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/10-multi-route-clarification.png)
 
@@ -140,7 +144,7 @@ These genuine captures are embedded below from `submission/evidence/`:
 
 ![Sentry AI Agents dashboard](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/07-ai-agents-dashboard.png)
 
-The image below is the historical 2026-12-14 21/24 report; the best post-fix evaluation is summarized above and [linked here](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md). The [latest full attempt](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md) recorded provider-busy errors on all 24 prompts.
+The image below is the historical 2026-12-14 21/24 report. The best configured-model run is [linked here](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md). The [latest 20b attempt](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md) and [latest 120b attempt](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T183937Z-openai-gpt-oss-120b.md) were provider-busy on all 24 prompts.
 
 ![Historical evaluation metrics (2026-12-14)](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/08-evaluation-metrics.png)
 

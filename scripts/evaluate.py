@@ -104,12 +104,17 @@ def summarise(results: list[dict[str, Any]]) -> dict[str, Any]:
 def render_markdown(report: dict[str, Any]) -> str:
     meta, s = report["meta"], report["summary"]
     cost = "unavailable" if s["estimated_cost_usd"] is None else f"${s['estimated_cost_usd']:.6f}"
+    measurement_note = (
+        "> Latency is measured. Tokens are provider-reported. Cost is an **estimate** from the configured rates above."
+        if meta["pricing"].get("available", True)
+        else "> Latency is measured. Tokens are provider-reported. Cost is unavailable because model-specific rates are not configured."
+    )
     lines = [
         f"# KasaFlow evaluation: {meta['eval_set_version']}", "",
         f"- Date (UTC): {meta['date_utc']}", f"- Provider / model: {meta['provider']} / `{meta['model']}`",
         f"- Environment label: `{meta['environment']}`; content capture: {meta['content_capture']}",
         f"- Pricing: {meta['pricing']['basis']}", "",
-        "> Latency is measured. Tokens are provider-reported. Cost is an **estimate** from the configured rates above.", "",
+        measurement_note, "",
         "## Summary", "", "| Metric | Value |", "|---|---|",
         f"| Prompts passed | {s['passed']} / {s['prompts']} |", f"| Agent runs (turns) | {s['agent_runs']} |",
         f"| Model requests | {s['model_requests']} |", f"| Tool calls | {s['tool_calls']} |",
@@ -168,6 +173,8 @@ def run_evaluation(limit: int | None, pause: float) -> dict[str, Any]:
             "tool_statuses": [e["result"].get("status") for e in events], "passed": not failures, "failures": failures,
             "error": error, "turn_metrics": turn_metrics,
         })
+        if error and pause and index < len(items):
+            time.sleep(pause)
 
     sentry_sdk.flush(timeout=10)
     pricing_basis = (f"${settings.input_usd_per_million}/M input, ${settings.output_usd_per_million}/M output "

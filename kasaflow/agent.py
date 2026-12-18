@@ -332,7 +332,14 @@ def _safe_args(raw: str) -> Any:
 
 
 # ------------------------------------------------------------------- tool span
-def execute_tool_call(call: ToolCallRequest, settings: Settings, state: RunState, *, fault_injection: bool) -> tools.ToolRun:
+def execute_tool_call(
+    call: ToolCallRequest,
+    settings: Settings,
+    state: RunState,
+    *,
+    fault_injection: bool,
+    route_context: str,
+) -> tools.ToolRun:
     attributes: dict[str, Any] = {
         "sentry.op": "gen_ai.execute_tool",
         "gen_ai.operation.name": "execute_tool",
@@ -361,7 +368,9 @@ def execute_tool_call(call: ToolCallRequest, settings: Settings, state: RunState
             run.result = {"status": "error", "error": "RepeatedToolCall", "message": run.error_message}
         else:
             state.seen_calls.add(fingerprint)
-            run = tools.run_tool(call.name, call.arguments, fault_injection=fault_injection)
+            run = tools.run_tool(
+                call.name, call.arguments, fault_injection=fault_injection, route_context=route_context,
+            )
 
         set_content(span, settings, "gen_ai.tool.call.result", safe_json(run.result))
         if run.fault_injected:
@@ -432,6 +441,7 @@ def run_agent(
     sentry_sdk.ai.set_conversation_id(conversation_id)
 
     history = sanitize_history(conversation_history)
+    route_context = user_message
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": SYSTEM_PROMPT},
         *history,
@@ -475,7 +485,9 @@ def run_agent(
                         if len(state.tool_events) >= settings.max_tool_calls:
                             limit_reached = True
                             break
-                        run = execute_tool_call(call, settings, state, fault_injection=fault_injection)
+                        run = execute_tool_call(
+                            call, settings, state, fault_injection=fault_injection, route_context=route_context,
+                        )
                         state.tool_events.append({
                             "tool": call.name, "tool_call_id": call.id, "arguments": run.arguments or _safe_args(call.arguments),
                             "result": run.result, "ok": run.ok, "error_type": run.error_type, "fault_injected": run.fault_injected,

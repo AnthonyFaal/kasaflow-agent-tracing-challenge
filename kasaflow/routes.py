@@ -20,6 +20,23 @@ _ARROWS = re.compile(r"\s*(?:->|-->|=>|→|–>)\s*")
 _FROM = re.compile(r"(?i)\bfrom\b")
 _CONJUNCTION = re.compile(r"(?i)\s*(?:;|&|\band then\b|\bafter that\b|\bthen\b|\bplus\b|\band\b)\s*")
 _TO = re.compile(r"(?i)\s+\bto\b\s+")
+_INTERPRETATION_SIGNAL = re.compile(
+    r"\b(?:(?P<separate>separate(?:\s+(?:deliver(?:y|ies)|trips?|legs?))?)|"
+    r"(?P<multi>multi[\s-]?stop|(?:one|single)\s+(?:multi[\s-]?stop\s+)?trip))\b",
+    re.IGNORECASE,
+)
+
+
+def explicit_route_interpretation(text: str | None) -> str:
+    """Derive route interpretation only from explicit wording in the user's request."""
+    interpretation = "unspecified"
+    for match in _INTERPRETATION_SIGNAL.finditer(text or ""):
+        prefix = (text or "")[:match.start()].rstrip()
+        if re.search(r"\b(?:(?:do\s+not|don't|never|not|no)\s+)(?:(?:a|an|the)\s+)?$", prefix, re.IGNORECASE):
+            continue
+        interpretation = "separate_deliveries" if match.group("separate") else "multi_stop"
+    return interpretation
+
 
 # Words that belong to the customer's sentence rather than to a place name.
 _LEAD_STOP = {

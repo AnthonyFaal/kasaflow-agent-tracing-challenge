@@ -50,6 +50,27 @@ def test_enum_and_array_validation():
     assert tools.run_tool("assess_delivery_route", '{"legs": []}').error_type == "InvalidToolArguments"
 
 
+def test_route_interpretation_comes_from_explicit_user_text_not_model_arguments():
+    legs = [{"origin": "Oyarifa", "destination": "Madina"}, {"origin": "Madina", "destination": "Pokuase"}]
+    raw = {"legs": legs, "interpretation": "multi_stop"}
+
+    ambiguous = tools.run_tool(
+        "assess_delivery_route",
+        raw,
+        route_context="How long will it take from Oyarifa to Madina and Madina to Pokuase?",
+    )
+    explicit = tools.run_tool(
+        "assess_delivery_route",
+        raw,
+        route_context="I want one multi-stop trip from Oyarifa to Madina and then Pokuase.",
+    )
+
+    assert ambiguous.result["status"] == "needs_clarification"
+    assert "separate deliveries" in ambiguous.result["clarification_question"]
+    assert explicit.result["status"] == "assessed"
+    assert explicit.result["interpretation"] == "multi_stop"
+
+
 def test_oversized_arguments_are_rejected():
     assert tools.run_tool("create_delivery_draft", json.dumps({"pickup": "a", "destination": "b", "parcel_description": "x" * 9000})).error_type == "InvalidToolArguments"
 

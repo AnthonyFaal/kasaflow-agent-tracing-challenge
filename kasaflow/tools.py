@@ -89,7 +89,7 @@ TOOLS: list[dict[str, Any]] = [
                     "interpretation": {
                         "type": "string",
                         "enum": ["separate_deliveries", "multi_stop", "unspecified"],
-                        "description": "Only set separate_deliveries or multi_stop if the customer said so; otherwise unspecified.",
+                        "description": "The application derives this from explicit wording in the customer's request; do not infer it from the route shape.",
                     },
                     "eta_requested": {"type": "boolean", "description": "True if the customer asked how long it will take."},
                 },
@@ -195,7 +195,7 @@ def _error(run: ToolRun, error_type: str, message: str, **extra: Any) -> ToolRun
     return run
 
 
-def _handler(name: str, fault_injection: bool) -> Callable[[dict[str, Any]], dict[str, Any]] | None:
+def _handler(name: str, fault_injection: bool, route_context: str | None) -> Callable[[dict[str, Any]], dict[str, Any]] | None:
     if name == QUOTE:
         resolver = fault_lab.legacy_quote_delivery_fee if fault_injection else domain.quote_delivery_fee
         return lambda a: resolver(a["location"], a.get("pickup"))
@@ -204,19 +204,26 @@ def _handler(name: str, fault_injection: bool) -> Callable[[dict[str, Any]], dic
     if name == ROUTE:
         return lambda a: routes.assess_delivery_route(
             legs=a.get("legs"), route_text=a.get("route_text"),
-            interpretation=a.get("interpretation", "unspecified"), eta_requested=bool(a.get("eta_requested", False)),
+            interpretation=routes.explicit_route_interpretation(route_context),
+            eta_requested=bool(a.get("eta_requested", False)),
         )
     if name == DRAFT:
         return lambda a: domain.create_delivery_draft(a["pickup"], a["destination"], a["parcel_description"])
     return None
 
 
-def run_tool(name: str, raw_arguments: str | dict[str, Any] | None, *, fault_injection: bool = False) -> ToolRun:
+def run_tool(
+    name: str,
+    raw_arguments: str | dict[str, Any] | None,
+    *,
+    fault_injection: bool = False,
+    route_context: str | None = None,
+) -> ToolRun:
     """Parse, validate and execute one tool call, returning an explicit :class:`ToolRun`."""
     raw_text = raw_arguments if isinstance(raw_arguments, str) else json.dumps(raw_arguments or {})
     run = ToolRun(name=name, raw_arguments=raw_text or "")
 
-    handler = _handler(name, fault_injection)
+    handler = _handler(name, fault_injection, route_context)
     if handler is None:
         return _error(run, "UnknownTool", f"Unknown tool '{name}'.", available_tools=sorted(TOOL_SCHEMAS))
 

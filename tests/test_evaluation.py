@@ -72,6 +72,39 @@ def test_summary_and_markdown_use_only_supplied_numbers():
     assert "1 / 2" in md and "estimate" in md.lower() and "**b**" in md
 
 
+def test_markdown_discloses_when_model_specific_pricing_is_unavailable():
+    meta = {
+        "eval_set_version": "v", "date_utc": "d", "provider": "Groq", "model": "m",
+        "environment": "e", "content_capture": True,
+        "pricing": {"available": False, "basis": "unavailable"},
+    }
+    report = {"meta": meta, "summary": evaluate.summarise([]), "results": []}
+
+    markdown = evaluate.render_markdown(report)
+
+    assert "Cost is unavailable because model-specific rates are not configured." in markdown
+    assert "| Estimated cost | unavailable |" in markdown
+
+
+def test_pause_waits_between_failed_prompts(monkeypatch, settings_factory):
+    from kasaflow import agent, tracing
+
+    settings_factory()
+    sleeps = []
+
+    def provider_busy(*_args, **_kwargs):
+        raise RuntimeError("provider busy")
+
+    monkeypatch.setattr(agent, "run_agent", provider_busy)
+    monkeypatch.setattr(tracing, "init_observability", lambda _settings: None)
+    monkeypatch.setattr(evaluate.time, "sleep", sleeps.append)
+
+    report = evaluate.run_evaluation(limit=2, pause=8)
+
+    assert [row["error"] for row in report["results"]] == ["RuntimeError: provider busy"] * 2
+    assert sleeps == [8]
+
+
 def test_script_does_nothing_live_without_the_run_flag(capsys):
     assert evaluate.main([]) == 0
     assert "Re-run with --run" in capsys.readouterr().out

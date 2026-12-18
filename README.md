@@ -132,7 +132,7 @@ python -m scripts.evaluate --run         # live run against the configured model
 python -m scripts.evaluate --run --pause 8   # throttle if your Groq tier is rate-limited
 ```
 
-Results land in `evaluation/results/` as JSON plus a Markdown summary. The script does nothing live unless you pass `--run`. Methodology: [`docs/EVALUATION.md`](docs/EVALUATION.md). Genuine 2026-12-14 and 2026-12-18 runs are bundled with provider and pricing metadata. The post-fix partial run [passed 14/24](evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md); 10 prompts were provider-busy. A later slower retry was [provider-busy for all 24 prompts](evaluation/results/20261218T174231Z-openai-gpt-oss-20b.md), so there is no clean full-suite live result.
+Results land in `evaluation/results/` as JSON plus a Markdown summary. The script does nothing live unless you pass `--run`. Methodology: [`docs/EVALUATION.md`](docs/EVALUATION.md). Genuine 2026-12-14 and 2026-12-18 runs are bundled with provider and pricing metadata. The configured `openai/gpt-oss-20b` post-fix partial run [passed 14/24](evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md); 10 prompts were provider-busy. A supplemental `openai/gpt-oss-120b` run [passed 18/24 after the route-interpretation fix](evaluation/results/20261218T182926Z-openai-gpt-oss-120b.md), including all three multi-route prompts; six calls were provider-busy. The latest 20b [attempt](evaluation/results/20261218T180042Z-openai-gpt-oss-20b.md) and 120b [attempt](evaluation/results/20261218T183937Z-openai-gpt-oss-120b.md) were provider-busy on all 24, so there is no clean full-suite live result.
 
 ## Sentry setup
 
