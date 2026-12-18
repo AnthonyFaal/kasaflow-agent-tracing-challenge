@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-EVALUATION_SET_VERSION = "2026-12-13.1"
+EVALUATION_SET_VERSION = "2026-12-14.1"
 
 CASES: list[dict[str, Any]] = [
     {"id": "fee-accra", "kind": "prompt", "category": "accra_fee", "prompt": "How much does delivery to Accra cost?"},

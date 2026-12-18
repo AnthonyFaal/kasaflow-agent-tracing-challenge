@@ -2,9 +2,9 @@
 
 KasaFlow is a **demonstration prototype for a fictional delivery service**. It books nothing, assigns no riders, takes no payment and saves nothing. Use only synthetic input. No login is needed.
 
-## Option A: hosted demo
+## Option A: demo recording
 
-[EVIDENCE REQUIRED: public URL, if one is deployed.] Open it and click an example prompt. The simulated-bug lab is disabled on a public deployment (the video demonstrates it).
+[Watch the local demo recording](./kasaflow-debugging-demo.webm). It shows a tool-assisted fee lookup and the simulated before/after debugging lab. The live Sentry trace captures are included in `submission/evidence/`; no public app deployment is provided.
 
 ## Option B: run it locally (about 5 minutes)
 

@@ -4,7 +4,7 @@ Two layers, kept separate on purpose.
 
 ## 1. Deterministic tests (free, offline)
 
-`python -m pytest`: 205 tests, no Groq key, no Sentry DSN, no network. A scripted `FakeGroq` stands in for the provider and an in-memory transport records what the real Sentry SDK would send. A fixture makes it impossible for a test to create a real Groq client.
+`python -m pytest`: 214 tests, no Groq key, no Sentry DSN, no network. A scripted `FakeGroq` stands in for the provider and an in-memory transport records what the real Sentry SDK would send. A fixture makes it impossible for a test to create a real Groq client.
 
 This layer owns the failure modes a live model cannot reproduce on demand:
 
@@ -60,4 +60,4 @@ Groq's free tier has tight per-minute token limits for gpt-oss-20b (a single run
 - Latency includes network time from wherever you run it, and Groq load at that moment.
 - Cost is an estimate from configured rates, not an invoice.
 - Model output is not deterministic; re-runs can differ. Report the run you actually executed.
-- **No results are bundled with the repository.** Any number in the article must come from a run you performed (see `docs/SUBMISSION_READINESS.md`).
+- Evaluation JSON and Markdown reports are bundled in `evaluation/results/`. Any number in the article should cite the exact report and distinguish provider failures from application failures.

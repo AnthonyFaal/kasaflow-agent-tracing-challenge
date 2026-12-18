@@ -8,8 +8,9 @@ def test_defaults_are_safe_and_pricing_is_the_verified_default_model_rate():
     assert s.app_env == "development"
     assert s.enable_fault_demo is False  # disabled unless explicitly enabled
     assert s.groq_model == "openai/gpt-oss-20b"
-    assert (s.input_usd_per_million, s.output_usd_per_million) == (0.075, 0.30)
-    assert s.pricing_verified_on == "2026-12-13"
+    assert (s.input_usd_per_million, s.output_usd_per_million) == (0.17, 0.36)
+    assert s.cached_input_usd_per_million == 0.09
+    assert s.pricing_verified_on == "2026-12-14"
     assert s.traces_sample_rate == 1.0
 
 

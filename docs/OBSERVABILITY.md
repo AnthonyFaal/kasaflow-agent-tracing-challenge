@@ -69,7 +69,7 @@ gen_ai.cost.reasoning.output_tokens     = reasoning * out_rate    (a portion of 
 gen_ai.cost.cache_read.input_tokens     = cached * cached_rate    (a portion of input, not added)
 ```
 
-All values are USD floats. Default rates for `openai/gpt-oss-20b` are Groq's published $0.075 / $0.0375 (cached) / $0.30 per million tokens, read from the official model page on 2026-12-13. They are not applied to any other model. If pricing is unavailable, `gen_ai.cost.*` is omitted and Sentry may fall back to its own price tables, so treat dashboard cost for non-default models with care. Tests assert `total == input + output` and that reasoning is not double counted.
+All values are USD floats. Default rates for `openai/gpt-oss-20b` are Groq's published $0.17 / $0.09 (cached) / $0.36 per million tokens, read from the official model page on 2026-12-14. They are not applied to any other model. If pricing is unavailable, `gen_ai.cost.*` is omitted and Sentry may fall back to its own price tables, so treat dashboard cost for non-default models with care. Tests assert `total == input + output` and that reasoning is not double counted.
 
 ## Conversations
 

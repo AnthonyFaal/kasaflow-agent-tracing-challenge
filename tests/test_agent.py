@@ -28,12 +28,27 @@ def test_fee_question_calls_the_tool_then_answers_with_the_tool_result():
     assert json.loads(tool_message["content"])["fee_ghs"] == 35
 
 
+@pytest.mark.parametrize("already_asked", [False, True])
+def test_route_clarification_is_preserved_in_the_final_answer(already_asked):
+    route_text = "How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"
+    route_call = (
+        "route_1", "assess_delivery_route",
+        {"route_text": route_text, "eta_requested": True},
+    )
+    question = "Do you want these as separate deliveries, or one multi-stop delivery (Oyarifa -> Madina -> Pokuase)?"
+    answer = "I can't provide an ETA." + (f" {question}" if already_asked else "")
+    result, _ = run([response(calls=[route_call]), response(answer)], message=route_text)
+
+    assert result["tool_events"][0]["result"]["status"] == "needs_clarification"
+    assert result["answer"].count(question) == 1
+
+
 def test_metrics_are_measured_and_summed_across_model_calls():
     result, _ = run([response(calls=[QUOTE_MADINA], usage_obj=usage(100, 20)), response("ok", usage_obj=usage(150, 30))])
     m = result["metrics"]
     assert (m["input_tokens"], m["output_tokens"], m["total_tokens"]) == (250, 50, 300)
     assert m["model_calls"] == 2 and m["tool_calls"] == 1 and m["usage_reported"] is True
-    assert m["estimated_cost_usd"] == pytest.approx(250 * 0.075 / 1e6 + 50 * 0.30 / 1e6)
+    assert m["estimated_cost_usd"] == pytest.approx(250 * 0.17 / 1e6 + 50 * 0.36 / 1e6)
     assert m["latency_ms"] >= m["model_latency_ms"] >= 0
     assert m["measurement"] == {"latency": "measured", "tokens": "provider-reported", "cost": "estimate"}
 

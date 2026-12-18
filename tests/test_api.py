@@ -25,7 +25,7 @@ def test_health_reports_configuration_without_exposing_secrets(settings_factory)
     settings_factory(GROQ_API_KEY="super-secret-key-value", SENTRY_DSN="https://pub@o1.ingest.sentry.io/2")
     body = client.get("/api/health").json()
     assert body["status"] == "ok" and body["model_configured"] is True and body["sentry_configured"] is True
-    assert body["pricing"]["available"] is True and body["pricing"]["verified_on"] == "2026-12-13"
+    assert body["pricing"]["available"] is True and body["pricing"]["verified_on"] == "2026-12-14"
     text = str(body)
     assert "super-secret-key-value" not in text and "ingest.sentry.io" not in text
 

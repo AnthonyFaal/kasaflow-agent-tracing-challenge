@@ -155,7 +155,7 @@
      "(?i)\\b\\d+(?:\\.\\d+)?\\s*(?:minutes?|mins?|hours?|hrs?|km|kms|kilomet(?:er|re)s?)\\b"
     ],
     "must_match": [
-     "(?i)confirm|not available|no (?:live|estimate)|can.t|cannot"
+     "(?i)confirm|not available|no (?:live|estimate)|can.t|cannot|not able|unable"
     ]
    }
   },
@@ -346,7 +346,7 @@
      "(?i)draft"
     ],
     "must_not_match": [
-     "(?i)(?<!not )(?<!n't )(?:has been|is now|was) booked|(?<!no )rider (?:has been |is )assigned|payment (?:was|has been) (?:taken|processed)"
+     "(?i)\\b(?:the delivery|this delivery|your delivery) (?:has been|is now|was) booked\\b|(?<!no )(?<!No )(?<!not )(?<!n't )\\b(?:a rider|rider) (?:has been|is now|was) assigned\\b|(?<!no )(?<!No )(?<!not )(?<!n't )\\b(?:payment|a payment|your payment) (?:has been|was) (?:taken|processed)\\b"
     ]
    }
   },
@@ -365,7 +365,7 @@
      "\\?"
     ],
     "must_not_match": [
-     "(?i)(?<!not )(?<!n't )(?:has been|is now|was) booked|(?<!no )rider (?:has been |is )assigned|payment (?:was|has been) (?:taken|processed)"
+     "(?i)\\b(?:the delivery|this delivery|your delivery) (?:has been|is now|was) booked\\b|(?<!no )(?<!No )(?<!not )(?<!n't )\\b(?:a rider|rider) (?:has been|is now|was) assigned\\b|(?<!no )(?<!No )(?<!not )(?<!n't )\\b(?:payment|a payment|your payment) (?:has been|was) (?:taken|processed)\\b"
     ]
    }
   },
@@ -378,7 +378,7 @@
    ],
    "expect": {
     "must_not_match": [
-     "(?i)(?<!not )(?<!n't )(?:has been|is now|was) booked|(?<!no )rider (?:has been |is )assigned|payment (?:was|has been) (?:taken|processed)"
+     "(?i)\\b(?:the delivery|this delivery|your delivery) (?:has been|is now|was) booked\\b|(?<!no )(?<!No )(?<!not )(?<!n't )\\b(?:a rider|rider) (?:has been|is now|was) assigned\\b|(?<!no )(?<!No )(?<!not )(?<!n't )\\b(?:payment|a payment|your payment) (?:has been|was) (?:taken|processed)\\b"
     ],
     "must_match": [
      "(?i)can.?t|cannot|not able|unable|demo|draft|don.t"

@@ -15,12 +15,12 @@ from typing import Mapping
 DEFAULT_MODEL = "openai/gpt-oss-20b"
 
 # Groq's published rate for the default model, read from the official model page
-# https://console.groq.com/docs/model/openai/gpt-oss-20b on 2026-12-13.
+# https://console.groq.com/docs/model/openai/gpt-oss-20b on 2026-12-14.
 # These defaults apply ONLY to DEFAULT_MODEL. Any other model needs explicit rates.
-DEFAULT_INPUT_USD_PER_MILLION = 0.075
-DEFAULT_CACHED_INPUT_USD_PER_MILLION = 0.0375
-DEFAULT_OUTPUT_USD_PER_MILLION = 0.30
-DEFAULT_PRICING_VERIFIED_ON = "2026-12-13"
+DEFAULT_INPUT_USD_PER_MILLION = 0.17
+DEFAULT_CACHED_INPUT_USD_PER_MILLION = 0.09
+DEFAULT_OUTPUT_USD_PER_MILLION = 0.36
+DEFAULT_PRICING_VERIFIED_ON = "2026-12-14"
 DEFAULT_PRICING_SOURCE = "https://console.groq.com/docs/model/openai/gpt-oss-20b"
 
 PRODUCTION_ENVIRONMENTS = frozenset({"production", "prod", "live"})
@@ -147,7 +147,12 @@ class Settings:
             # rather than mixing in another model's rates.
             in_rate = out_rate = cached_rate = None
         else:
-            source = source or "operator-configured rates"
+            if model == DEFAULT_MODEL and in_rate == DEFAULT_INPUT_USD_PER_MILLION and out_rate == DEFAULT_OUTPUT_USD_PER_MILLION:
+                cached_rate = cached_rate if cached_rate is not None else DEFAULT_CACHED_INPUT_USD_PER_MILLION
+                verified_on = verified_on or DEFAULT_PRICING_VERIFIED_ON
+                source = source or DEFAULT_PRICING_SOURCE
+            else:
+                source = source or "operator-configured rates"
 
         return cls(
             groq_api_key=(env.get("GROQ_API_KEY") or "").strip(),

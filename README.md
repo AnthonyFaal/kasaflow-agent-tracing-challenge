@@ -21,7 +21,7 @@ Operating hours: Monday to Saturday, 07:00–20:00 (Africa/Accra). Any other dis
 ## Features
 
 - **Deterministic business tools.** Fees, hours, routes and drafts come from Python functions. The model can only ask them; it never decides a price.
-- **Route understanding.** "From Oyarifa to Madina and Madina to Pokuase" becomes two legs; the agent asks whether they are separate deliveries or one multi-stop trip, flags locations missing from the rate card, and states that no ETA exists rather than inventing one.
+- **Route understanding.** "From Oyarifa to Madina and Madina to Pokuase" becomes two legs; the agent flags locations missing from the rate card, asks whether the legs are separate deliveries or one multi-stop delivery, and states that no ETA is available rather than inventing one.
 - **Safe tool loop.** Tool arguments are validated before any business logic runs. Invalid JSON, unknown tools, missing arguments, wrong types, tool exceptions, repeated identical calls, runaway loops, empty replies, provider timeouts and malformed responses are all handled explicitly and visible in Sentry.
 - **Complete agent traces.** One `invoke_agent` span per run, one `chat` span per model request, one `execute_tool` span per tool execution, with tokens, cost, finish reasons, linked tool-call IDs and a stable conversation ID.
 - **Privacy layer.** Phones, emails, API keys, bearer tokens, passwords, Ghana Card numbers, digital addresses, coordinates and house numbers are redacted before any manual span attribute is set. Content capture can be switched off entirely.
@@ -51,13 +51,22 @@ Python 3.11 · FastAPI · Groq Python SDK 1.x (`openai/gpt-oss-20b`) · Sentry P
 
 ## Screenshots
 
-Screenshots must come from your own running instance and Sentry project; none are bundled. See [`submission/evidence/README.md`](submission/evidence/README.md) for the exact captures needed.
+The authentic captures from the running app and Sentry project are bundled below. The evaluation image is the historical 21/24 run; its three provider-busy failures are shown in the report. See [`submission/evidence/README.md`](submission/evidence/README.md) for capture details.
 
-| Screenshot | File |
+| Evidence | File |
 |---|---|
-| KasaFlow answering a fee question | `submission/evidence/01-kasaflow-chat.png` *(to be captured)* |
-| Sentry trace waterfall | `submission/evidence/02-trace-waterfall.png` *(to be captured)* |
-| Debugging lab before/after | `submission/evidence/04-lab-before-after.png` *(to be captured)* |
+| KasaFlow fee answer, tool activity and run metrics | `submission/evidence/01-kasaflow-chat.png` |
+| Sentry trace waterfall | `submission/evidence/02-trace-waterfall.png` |
+| Model span and provider token details | `submission/evidence/03-model-span-tokens.png` |
+| Simulated faulty tool output | `submission/evidence/04-fault-tool-span.png` |
+| Corrected tool output from the same lab comparison | `submission/evidence/05-corrected-tool-span.png` |
+| Multi-turn Sentry conversation | `submission/evidence/06-conversations.png` |
+| Populated AI Agents dashboard | `submission/evidence/07-ai-agents-dashboard.png` |
+| Genuine evaluation summary (21/24; provider errors disclosed) | `submission/evidence/08-evaluation-metrics.png` |
+| Supplemental fault-span attributes (`UnsafeLocationFallback`) | `submission/evidence/09-fault-span-attributes.png` |
+| Live multi-leg route clarification and unavailable ETA | `submission/evidence/10-multi-route-clarification.png` |
+
+The short local demo recording is [`submission/kasaflow-debugging-demo.webm`](submission/kasaflow-debugging-demo.webm).
 
 ## Requirements
 
@@ -113,7 +122,7 @@ Open <http://127.0.0.1:8000>. `/api/health` shows what is configured (never the 
 python -m pytest
 ```
 
-205 deterministic tests; they need **no Groq key and no Sentry DSN**, make no network calls (a fixture forbids creating a real Groq client), and use the real Sentry SDK with an in-memory transport to assert on the spans it would send.
+214 deterministic tests; they need **no Groq key and no Sentry DSN**, make no network calls (a fixture forbids creating a real Groq client), and use the real Sentry SDK with an in-memory transport to assert on the spans it would send.
 
 ## Live evaluation (spends tokens)
 
@@ -123,7 +132,7 @@ python -m scripts.evaluate --run         # live run against the configured model
 python -m scripts.evaluate --run --pause 8   # throttle if your Groq tier is rate-limited
 ```
 
-Results land in `evaluation/results/` as JSON plus a Markdown summary. The script does nothing live unless you pass `--run`. Methodology: [`docs/EVALUATION.md`](docs/EVALUATION.md). No measurements are bundled; run it yourself before quoting any number.
+Results land in `evaluation/results/` as JSON plus a Markdown summary. The script does nothing live unless you pass `--run`. Methodology: [`docs/EVALUATION.md`](docs/EVALUATION.md). Genuine 2026-12-14 and 2026-12-18 runs are bundled with provider and pricing metadata. The post-fix partial run [passed 14/24](evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md); 10 prompts were provider-busy. A later slower retry was [provider-busy for all 24 prompts](evaluation/results/20261218T174231Z-openai-gpt-oss-20b.md), so there is no clean full-suite live result.
 
 ## Sentry setup
 
@@ -164,7 +173,7 @@ Safety: the fault code lives in `kasaflow/fault_lab.py`, which `domain.py` never
 
 ## Cost reporting
 
-Costs are an **estimate** computed from per-token rates and attached using Sentry's custom-cost attributes. For `openai/gpt-oss-20b` the defaults are Groq's published **$0.075 / 1M input, $0.0375 / 1M cached input, $0.30 / 1M output**, read from the [official model page](https://console.groq.com/docs/model/openai/gpt-oss-20b) on 2026-12-13. (The previous `.env.example` listed $0.17 / $0.36, which does not match that page.) For any other model, set both rates yourself or cost is reported as *unavailable*. Re-check Groq's page before quoting a figure.
+Costs are an **estimate** computed from per-token rates and attached using Sentry's custom-cost attributes. For `openai/gpt-oss-20b` the defaults are Groq's published **$0.17 / 1M input, $0.09 / 1M cached input, $0.36 / 1M output**, read from the [official model page](https://console.groq.com/docs/model/openai/gpt-oss-20b) on 2026-12-14. For any other model, set both input and output rates yourself or cost is reported as *unavailable*. Re-check Groq's page before quoting a figure.
 
 ## Deployment
 
@@ -209,7 +218,7 @@ kasaflow/
 evals/prompts_v1.json      24 synthetic evaluation prompts
 scripts/evaluate.py        live evaluation runner
 evaluation/results/        evaluation output (JSON + Markdown)
-tests/                     205 deterministic tests
+tests/                     214 deterministic tests
 docs/                      architecture, observability, evaluation, privacy, readiness
 submission/                evidence guide and judge testing guide
 ```

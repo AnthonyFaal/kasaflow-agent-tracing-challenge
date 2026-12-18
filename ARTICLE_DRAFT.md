@@ -6,7 +6,7 @@ tags: devchallenge, sentrychallenge, ai, python
 
 *This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)*
 
-> **Before you publish:** every `[EVIDENCE REQUIRED: …]` marker below is a number, link, screenshot or observation that only you can supply from your own runs. Replace each one, or delete the sentence it supports, and delete this note. Nothing in this draft has been measured on a live model or seen in a live Sentry project yet.
+> **Before you publish:** the post-fix 2026-12-18 evaluation completed 14 of 24 prompts; all 14 completed prompts passed and 10 were blocked by provider-busy errors. A later slower retry was provider-busy on all 24 prompts. There is no clean all-24 result. The demo video and authentic screenshots are hosted in the public repository. This draft remains unpublished until it is previewed and publication is explicitly authorized.
 
 ## What I Built
 
@@ -25,16 +25,18 @@ Honest limits: the rate card is a demo for a fictional company, not any real fir
 
 ## Demo
 
-[EVIDENCE REQUIRED: public HTTPS demo URL, and/or the demo video link or embed]
+[Watch the KasaFlow demo video](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/kasaflow-debugging-demo.webm) (short WebM). The clip demonstrates a fee lookup and the simulated before/after debugging lab. The live Sentry trace views are shown in the screenshots below.
 
-Judges can test it two ways, and neither needs a login:
+There is no public live app deployment. Judges can run the demo locally, and neither the tests nor app startup requires a Sentry account:
 
-1. **Hosted demo** (if the URL above is set): open it and click an example prompt such as *"How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"*. For safety the simulated-bug lab is disabled on a public deployment; the video shows it.
-2. **Locally**: clone, `pip install -r requirements-dev.txt`, run `python -m pytest` (no keys needed), then add a free Groq key and a Sentry DSN to `.env` and run `uvicorn kasaflow.main:app`. Step-by-step prompts and expected results are in `submission/TESTING_GUIDE.md`.
+1. Clone the repository and run `pip install -r requirements-dev.txt`, then `python -m pytest` (no keys needed).
+2. To use live chat and traces, add a Groq key and Sentry DSN to `.env`, then run `uvicorn kasaflow.main:app`. Step-by-step prompts and expected results are in `submission/TESTING_GUIDE.md`.
+
+![KasaFlow fee lookup and run metrics](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/01-kasaflow-chat.png)
 
 ## Code
 
-[EVIDENCE REQUIRED: public repository URL, if you choose to publish one. The challenge does not require a public repo.]
+[Public source repository](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge).
 
 ## How I Traced My Agent with Sentry
 
@@ -55,34 +57,36 @@ POST /api/chat
 - **Tool spans** (`gen_ai.execute_tool`): one per execution, with the validated arguments and the structured result as JSON. Failures set the span to `error` with an `error.type` (`InvalidToolArguments`, `UnknownTool`, `RepeatedToolCall`, or the exception class).
 - **Linked calls.** Messages use Sentry's `{role, parts}` format, and the provider's tool-call ID is kept on both the model's `tool_call` part and the later `tool_call_response`, so the two line up in the trace.
 - **Conversations.** The browser keeps one session ID, and every AI span in a run carries it as `gen_ai.conversation.id`, so a multi-turn chat can be viewed as one conversation.
-- **Tokens and cost.** Cost is an *estimate* I attach with Sentry's custom-cost attributes, using rates I checked against Groq's official model page ($0.075 per million input tokens, $0.30 per million output tokens). I don't borrow another provider's price, and if rates aren't configured for a model, no cost is sent. Reasoning tokens are part of output tokens and are not counted twice.
+- **Tokens and cost.** Cost is an *estimate* I attach with Sentry's custom-cost attributes, using rates checked against Groq's official model page on 2026-12-14 ($0.17 per million input tokens, $0.09 cached input, $0.36 output). I don't borrow another provider's price, and if rates aren't configured for a model, no cost is sent. Reasoning tokens are part of output tokens and are not counted twice.
 - **Privacy.** Sentry's `data_collection` setting does not filter attributes you set manually, so every prompt, reply and tool payload passes through my own redaction first (phone numbers, emails, keys, bearer tokens, Ghana Card numbers, house numbers, coordinates). Content capture can be switched off entirely, which is the default in production. Hidden model reasoning is never recorded. All demo prompts are synthetic.
 
-[EVIDENCE REQUIRED: Screenshot 02, the trace waterfall showing the HTTP request, agent, model and tool spans. File: `submission/evidence/02-trace-waterfall.png`. Caption suggestion: "One KasaFlow run in Sentry: the agent span contains two model spans with the tool span between them."]
+The trace waterfall shows the HTTP request, agent, model and tool spans:
 
-[EVIDENCE REQUIRED: Screenshot 03, a model span's details showing the real model name and token counts. File: `submission/evidence/03-model-span-tokens.png`.]
+![Sentry trace waterfall](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/02-trace-waterfall.png)
+
+![Model span with provider and token details](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/03-model-span-tokens.png)
 
 ## What the Traces Showed
 
 ### 1. How the agent performs
 
-By design, a fee question is two model requests with one tool call between them: the first request asks for `quote_delivery_fee`, the second turns the tool's result into a sentence. I wrote a 24-prompt synthetic evaluation (fees, unknown and ambiguous areas, hours, English and Twi, multi-turn follow-ups, multi-leg routes, prompt-injection attempts) and ran it against the live model. [EVIDENCE REQUIRED: confirm you ran `python -m scripts.evaluate --run`; keep the results files.]
+By design, a fee question is two model requests with one tool call between them: the first request asks for `quote_delivery_fee`, the second turns the tool's result into a sentence. I wrote a 24-prompt synthetic evaluation (fees, unknown and ambiguous areas, hours, English and Twi, multi-turn follow-ups, multi-leg routes, prompt-injection attempts) and ran it against the live model. The post-fix partial run is [saved in the repository](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md): 14 prompts completed and passed, while 10 were blocked by provider-busy errors. The fee category passed 5/5 and the multi-route category passed 3/3. A slower retry was [blocked on all 24 prompts](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T174231Z-openai-gpt-oss-20b.md), so there is no clean result for all 24.
 
 | Measure | Result |
 |---|---|
-| Prompts passed | [EVIDENCE REQUIRED: from `evaluation/results/*.md`] |
-| End-to-end latency p50 / p95 | [EVIDENCE REQUIRED] ms / [EVIDENCE REQUIRED] ms |
-| Model-call latency p50 / p95 | [EVIDENCE REQUIRED] |
-| Input / output tokens (total) | [EVIDENCE REQUIRED] / [EVIDENCE REQUIRED] |
-| Estimated cost (total, from configured rates) | [EVIDENCE REQUIRED] |
+| Prompts passed | 14 / 24 in the 17:38 run (14 completed and passed; 10 provider-busy errors); the 17:42 retry completed 0 / 24 |
+| End-to-end latency p50 / p95 | 4,617.6 ms / 19,857.8 ms |
+| Model-call latency p50 / p95 | 4,613.4 ms / 19,845.7 ms |
+| Input / output / total tokens | 52,260 / 1,577 / 53,837 |
+| Estimated cost (from configured $0.17 input / $0.36 output rates) | $0.007916 |
 
-Latency is measured, tokens are provider-reported, and cost is an estimate, not an invoice. [EVIDENCE REQUIRED: one sentence on what dominated latency and tokens in the Models and Tools dashboards, for example which span was slowest. Write it only after looking.]
+The latency, token and cost totals cover only the 14 completed agent runs in the 17:38 report, not the 10 provider-busy failures or the all-busy 17:42 retry. Latency is measured, tokens are provider-reported, and cost is an estimate, not an invoice. In the captured Madina trace, the two model spans took about 1.14 seconds and 893 milliseconds while the fee tool took about 1 millisecond; model calls dominated that run's latency. The app reported 3,119 input and 97 output tokens for that same run.
 
 ### 2. What went wrong
 
 To make the debugging story reproducible without claiming a real customer incident, I added an **isolated, deliberately simulated** defect: a legacy resolver that silently prices any unrecognised district as Accra. It lives in its own module, is off by default, can't be enabled in production, and is labelled *SIMULATED BUG · NOT A REAL PRICE* in the UI.
 
-I then asked for a delivery fee from Adenta, a district that is not on the rate card. [EVIDENCE REQUIRED: what the agent actually answered in your run; with the simulated defect on, the tool returns GHS 25.]
+I then asked for a delivery fee from Adenta, a district that is not on the rate card. In the captured simulated run, the tool incorrectly returned the Accra zone rate of GHS 25. The agent's final answer in that run did not repeat the number; it asked for pickup and destination details. The app's separate before-card still exposed the bad GHS 25 rate.
 
 The final message alone cannot tell you why. The trace can. The `execute_tool quote_delivery_fee` span should show:
 
@@ -92,15 +96,17 @@ output  {"status": "quoted", "zone": "accra", "fee_ghs": 25,
          "resolution": "unsafe_legacy_default", "simulated": true}
 ```
 
-So was it the model inventing GHS 25? The trace is how to tell. The second model span's input contains the tool result carrying `fee_ghs: 25`, so the model is repeating what the tool told it. The input said Adenta; the tool's own output classified it as Accra. That mismatch inside a successful-looking tool call is the bug: a tool-resolution defect, not a model hallucination. [EVIDENCE REQUIRED: confirm in your captured trace that the second `chat` span's input contains the `tool_call_response` with `fee_ghs: 25` and that the final answer matches it. Adjust this paragraph to what you actually see.]
+So was the model inventing GHS 25? The raw `gen_ai.input.messages` attribute on the second model span contains the linked `tool_call_response` with `fee_ghs: 25`. In this run the final answer instead asked for more details; the input said Adenta while the tool's own output classified it as Accra. That mismatch is a tool-resolution defect, regardless of whether the model repeats the bad fee.
 
-[EVIDENCE REQUIRED: Screenshot 04, the fault-injected tool span with its input, output and `error` status. File: `submission/evidence/04-fault-tool-span.png`.]
+![Simulated faulty tool span](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/04-fault-tool-span.png)
+
+![Fault span error attributes](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/09-fault-span-attributes.png)
 
 Reading the code for this project also turned up problems that no trace showed me. I found them by review and fixed them with regression tests:
 
 - Invalid JSON in a tool call's arguments was silently replaced with `{}`, so a malformed call ran as a call with an empty location and returned a plausible-looking result. Failures should be visible, not smoothed over.
 - Missing token usage was treated as zero, which makes a failed measurement look like a free run.
-- My configured prices ($0.17 / $0.36 per million) did not match Groq's published $0.075 / $0.30, so the cost attributes would have been wrong.
+- The repository was checked against the official Groq page and corrected to the current $0.17 input / $0.09 cached input / $0.36 output rates, with the verified date and source retained in configuration.
 
 ### 3. How I fixed it
 
@@ -113,29 +119,39 @@ The simulated defect is the old behaviour; the fix is the current production res
 | Span status | `error` (`UnsafeLocationFallback`) | `ok` |
 | Intended agent answer | quotes GHS 25 | says dispatch must confirm, gives no price |
 
-[EVIDENCE REQUIRED: Screenshot 05, the corrected tool span returning `needs_confirmation`, and confirm the agent's real answer matches the last row. File: `submission/evidence/05-corrected-tool-span.png`.]
+![Corrected tool span: unknown area requires dispatch confirmation](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/05-corrected-tool-span.png)
 
-The same thinking produced the route tool. A message like *"How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"* needed more than a generic reply. The agent now splits it into two legs, notes that Oyarifa and Pokuase aren't on the rate card, asks whether the legs are separate deliveries or one multi-stop trip, and says no ETA is available instead of inventing minutes. [EVIDENCE REQUIRED: confirm the live agent behaves this way for that prompt.]
+The same thinking produced the route tool. On 2026-12-18 I tested *"How long will it take to deliver food from Oyarifa to Madina and Madina to Pokuase?"* in the live app. It listed both legs, flagged Pokuase as outside the rate card, stated that an ETA is unavailable, and asked whether the legs were separate deliveries or one multi-stop delivery.
+
+![Live multi-leg route response, clarification and unavailable ETA](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/10-multi-route-clarification.png)
 
 ## Traces and Screenshots
 
-[EVIDENCE REQUIRED: replace each line with the real image and keep the caption.]
+These genuine captures are embedded below from `submission/evidence/`:
 
 1. `01-kasaflow-chat.png`: KasaFlow answering a Madina fee question, with tool activity and the metrics panel.
 2. `02-trace-waterfall.png`: the request → agent → model/tool waterfall. It shows the hierarchy and where time went.
 3. `03-model-span-tokens.png`: a model span with the requested and responding model and provider-reported token counts.
-4. `04-fault-tool-span.png`: the simulated-bug tool span: input `Adenta`, output `accra` / 25, error status.
+4. `04-fault-tool-span.png` and `09-fault-span-attributes.png`: simulated-bug tool output plus its Sentry error attributes.
 5. `05-corrected-tool-span.png`: the same input after the fix: `needs_confirmation`, no fee.
 6. `06-conversations.png`: a multi-turn session in the Conversations view.
 7. `07-ai-agents-dashboard.png`: the AI Agents Overview, Models or Tools dashboard, if populated.
 8. `08-evaluation-metrics.png`: the evaluation summary produced by `python -m scripts.evaluate --run`.
 
+![Sentry multi-turn conversation](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/06-conversations.png)
+
+![Sentry AI Agents dashboard](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/07-ai-agents-dashboard.png)
+
+The image below is the historical 2026-12-14 21/24 report; the latest post-fix evaluation is summarized above and [linked here](https://github.com/AnthonyFaal/kasaflow-agent-tracing-challenge/blob/main/evaluation/results/20261218T173808Z-openai-gpt-oss-20b.md).
+
+![Historical evaluation metrics (2026-12-14)](https://raw.githubusercontent.com/AnthonyFaal/kasaflow-agent-tracing-challenge/main/submission/evidence/08-evaluation-metrics.png)
+
 ## Bonus
 
-**Conversations.** [EVIDENCE REQUIRED: what the Conversations view showed for a multi-turn session, for example a follow-up like "What about Accra instead?", and whether the tool call and its result were paired. Describe only what you saw.]
+**Conversations.** The captured Sentry conversation shows a Madina fee question followed by "What about Accra instead?", with a fee-tool call in each turn. The view reports four model calls, about 6.5K tokens, two traces and no errors.
 
-**Broken tool calls.** Sentry's Tools view counts tool spans with an `error` status. I deliberately mark three kinds as errors: invalid arguments, unknown tools and repeated identical calls. The first two go back to the model as explicit `{"status": "error"}` results rather than fabricated successes. [EVIDENCE REQUIRED: only if you saw a real broken tool call in a live trace, describe it here; otherwise delete this paragraph's last claim and keep the regression-test claim above.]
+**Broken tool calls.** The live error shown here is the deliberately simulated location defect, not an invalid-arguments, unknown-tool or repeated-call event. Those other error paths are covered by regression tests; I did not observe them in the captured live traces.
 
-**Wasted tokens.** Each model request re-sends the full system prompt and tool definitions, and a tool-using run makes two requests, so much of the input is the same static text paid for twice. [EVIDENCE REQUIRED: compare the input-token counts of the first and second `chat` spans in one run and state the measured figures before claiming anything about waste.]
+**Input-token repetition.** This project records provider-reported usage on each model span, but the available capture does not show exact input-token counts for both spans side by side. I therefore do not claim a measured amount of repeated or wasted tokens; that optimization would need a per-call comparison.
 
 **What changed because of this.** The "right-looking result, wrong meaning" failure pushed me to put business rules in tools the model cannot argue with, to mark suspicious tool results as span errors, and to refuse to turn a failed or missing measurement into a zero. Those habits, more than any single span, are what I'd carry into the next agent.

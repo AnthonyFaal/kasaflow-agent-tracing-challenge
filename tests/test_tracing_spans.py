@@ -79,9 +79,9 @@ def test_cost_attributes_are_numeric_consistent_and_do_not_double_count_reasonin
     total, inp, out = (attr(chat, f"gen_ai.cost.{k}") for k in ("total_tokens", "input_tokens", "output_tokens"))
     assert all(isinstance(v, float) for v in (total, inp, out))
     assert total == pytest.approx(inp + out, abs=1e-12)
-    assert out == pytest.approx(500 * 0.30 / 1e6)  # reasoning tokens are inside output_tokens, not added again
-    assert attr(chat, "gen_ai.cost.reasoning.output_tokens") == pytest.approx(200 * 0.30 / 1e6)
-    assert attr(chat, "gen_ai.cost.cache_read.input_tokens") == pytest.approx(100 * 0.0375 / 1e6)
+    assert out == pytest.approx(500 * 0.36 / 1e6)  # reasoning tokens are inside output_tokens, not added again
+    assert attr(chat, "gen_ai.cost.reasoning.output_tokens") == pytest.approx(200 * 0.36 / 1e6)
+    assert attr(chat, "gen_ai.cost.cache_read.input_tokens") == pytest.approx(100 * 0.09 / 1e6)
 
 
 def test_no_cost_attributes_when_pricing_is_unavailable(sentry_recorder, settings_factory):
